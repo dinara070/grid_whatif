@@ -37,3 +37,17 @@ def test_bad_telemetry_ignored():
 def test_tie_planner():
     df = service.plan_ties(make_params(), limit=2)
     assert len(df) == 2 and (df["cost_kusd"] > 0).all()
+
+
+def test_editor(tmp_path):
+    import copy
+    import gc_editor as ed
+    from gc_model import EDGES, NODES
+    nodes, edges = copy.deepcopy(NODES), copy.deepcopy(EDGES)
+    name = ed.add_tp(nodes, edges, "ТП-105", 1.0, load=0.3, cons=50, prio=2, kva=630, ctype="Склад",
+                     pv=0.0, bess_mw=0.0, bess_mwh=0.0)
+    ed.save(nodes, edges, str(tmp_path / "n.json"))
+    with pytest.raises(ValueError):
+        ed.delete_tp(nodes, edges, "ТП-105")
+    ed.delete_tp(nodes, edges, name)
+    assert name not in nodes
