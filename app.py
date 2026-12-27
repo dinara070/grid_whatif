@@ -591,6 +591,20 @@ with tab2:
             st.download_button("⬇️ N-2 (CSV)", n2.to_csv(index=False).encode("utf-8-sig"),
                                file_name="N2.csv", mime="text/csv")
 
+        st.markdown("#### Планувальник нових перемичок")
+        st.caption("Порівнює суму ENS по всіх відмовах N-1 без нової лінії та з нею. Триває кілька хвилин.")
+        limit = st.slider("Скільки варіантів перевірити", 2, 15, 6)
+        price = st.number_input("Вартість лінії, тис. $/км (умовна)", 1.0, 500.0, 40.0)
+        if st.button("▶️ Підібрати перемичку"):
+            plan = spin("Перевірка варіантів…", service.plan_ties, P, limit, price)
+            st.dataframe(plan.rename(columns={
+                "tie": "Нова перемичка", "length_km": "Довжина, км", "cost_kusd": "Вартість, тис. $",
+                "ens_before": "ENS зараз", "ens_after": "ENS з лінією", "gain_mwh": "Ефект, МВт·год",
+                "gain_per_100kusd": "Ефект на 100 тис. $", "customers_saved": "Менше відключень споживачів"}),
+                hide_index=True)
+            st.download_button("⬇️ План (CSV)", plan.to_csv(index=False).encode("utf-8-sig"),
+                               file_name="ties_plan.csv", mime="text/csv")
+
 # ─────────────────────────── TAB: ТЕЛЕМЕТРІЯ LIVE ───────────────────────────
 with tab_live:
     st.subheader("Телеметрія в реальному часі (імітація SCADA / IoT-потоку)")
