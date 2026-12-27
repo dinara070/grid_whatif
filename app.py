@@ -793,3 +793,14 @@ with tab4:
                 f"{worst['exp_ens']:.2f} МВт·год за {horizon} міс. ({worst['cat']} ризик). "
                 f"Готовий протокол перемикань нижче.")
         st.dataframe(pd.DataFrame(prots[worst["id"]]).drop(columns="type"), hide_index=True)
+
+
+# ─── ДОДАТКОВІ ІНСТРУМЕНТИ ВКЛАДОК ──────────────────────────────────────────
+import ui_extras as ux  # noqa: E402
+
+for _tab, _fn in ((tab1, lambda: ux.scenario(P, sel)), (tab_kz, lambda: ux.protection(P)),
+                  (tab_der, lambda: ux.der(P)), (tab_obl, ux.oblast), (tab_fc, lambda: ux.forecast(district)),
+                  (tab2, lambda: ux.library(P)), (tab_live, ux.telemetry), (tab3, lambda: ux.failures(P)),
+                  (tab4, lambda: ux.budget(P))):
+    with _tab:
+        _fn()
