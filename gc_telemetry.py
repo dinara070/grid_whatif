@@ -115,6 +115,12 @@ class LiveStore:
         if not a:
             return
         m = dict(m)
+        try:                                         # некоректне повідомлення MQTT не повинно ламати summary()
+            for k in ("loading", "oil_c", "winding_c"):
+                if k in m:
+                    m[k] = float(m[k])
+        except (TypeError, ValueError):
+            return
         m["rx"] = time.time()
         with self.lock:
             self.buf.setdefault(a, deque(maxlen=self.maxlen)).append(m)
