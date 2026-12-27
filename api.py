@@ -136,6 +136,13 @@ def n2(body: ParamsIn, top: int = Query(10, ge=2, le=20)):
     return service.df_records(service.scan_n2(P, top))
 
 
+@app.post("/plan/ties", tags=["planning"])
+def plan(body: ParamsIn, limit: int = Query(6, ge=1, le=15), cost_per_km: float = Query(40.0, gt=0)):
+    """Які нові перемички найбільше зменшують ENS (довго: кілька хвилин)."""
+    P, _, _ = body.resolve()
+    return service.df_records(service.plan_ties(P, limit, cost_per_km))
+
+
 @app.post("/protection", tags=["calc"])
 def protection(body: ScenarioIn):
     """Струми КЗ у місці пошкодження та перевірка уставок РЗА після перемикань."""
