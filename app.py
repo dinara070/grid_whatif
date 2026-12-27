@@ -233,7 +233,7 @@ tab1, tab_kz, tab_der, tab_obl, tab_fc, tab2, tab_live, tab3, tab4 = tabs
 with tab1:
     st.subheader(f"Що станеться, якщо елемент вийде з ладу о {hour}:00 при {temp:+d} °C?")
     sel = st.multiselect("Елемент(и), що виходять з ладу (можна кілька - сценарій N-k)",
-                         ALL_ELEMS, default=["ТП-103"], format_func=fmt_elem)
+                         ALL_ELEMS, default=[e for e in ["ТП-103"] if e in ALL_ELEMS], format_func=fmt_elem)
     res = None
     if not sel:
         st.info("Оберіть хоча б один елемент.")
@@ -638,7 +638,7 @@ with tab_live:
                           interval, vstep, float(temp))
         store.ambient = float(temp)
         sel_live = st.multiselect("Активи на графіках", ["ПС-1", "ПС-2"] + TPS,
-                                  default=["ПС-1", "ТП-103", "ТП-404"], format_func=fmt_elem)
+                                  default=[e for e in ["ПС-1", "ТП-103", "ТП-404"] if e in ALL_ELEMS], format_func=fmt_elem)
         ci = st.columns([2, 2, 1, 1])
         a_pick = ci[0].selectbox("Інжектувати аномалію на", ["ПС-1", "ПС-2"] + TPS, index=2, format_func=fmt_elem)
         k_pick = ci[1].radio("Тип аномалії", ["Перевантаження", "Відмова охолодження"], horizontal=True)
