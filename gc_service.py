@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 from gc_forecast import _now_local, forecast_load
+from gc_planner import plan_ties
 from gc_model import ALL_ELEMS, DISTRICTS, EDGES, NODES, Params, make_params
 from gc_powerflow import scan_all, solve_c
 from gc_predictive import get_model, make_training, registry_features, risk_register, score_registry
