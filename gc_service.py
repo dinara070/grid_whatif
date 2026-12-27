@@ -4,12 +4,12 @@
 Усе, що потрібно інтерфейсу, але не є малюванням: побудова параметрів із прогнозом, зведення результатів,
 таблиці ризиків, PDF-звіт, JSON-сумісні підсумки.
 """
-from datetime import datetime, timezone
+from itertools import combinations
 
 import numpy as np
 import pandas as pd
 
-from gc_forecast import forecast_load
+from gc_forecast import _now_local, forecast_load
 from gc_model import ALL_ELEMS, DISTRICTS, EDGES, NODES, Params, make_params
 from gc_powerflow import scan_all, solve_c
 from gc_predictive import get_model, make_training, registry_features, risk_register, score_registry
@@ -18,11 +18,11 @@ from gc_report import render_report
 
 
 def day_key():
-    return datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    return _now_local().strftime("%Y-%m-%d")
 
 
 def validate_elements(elements):
-    els = tuple(elements)
+    els = tuple(dict.fromkeys(elements))     # без дублікатів
     bad = [e for e in els if e not in ALL_ELEMS]
     if not els or bad:
         raise ValueError(f"невідомі або порожні елементи: {bad or 'порожній список'}; допустимі: див. ALL_ELEMS")
@@ -73,6 +73,20 @@ def build_pdf(P, elements, district, include_risk=True, horizon=12, growth=0.0, 
     if include_risk:
         ctx["mg"], _ = risk_table(P, horizon, growth, winter_days, tel)
     return render_report(ctx)
+
+
+def scan_n2(P, top=10):
+    """N-2: усі пари з top найважчих N-1. synergy - наскільки пара гірша за суму одиночних відмов."""
+    n1 = scan_all(P)[0].sort_values("ens_mwh", ascending=False).head(int(top))
+    ens = dict(zip(n1["id"], n1["ens_mwh"]))
+    rows = []
+    for a, b in combinations(ens, 2):
+        r = solve_c(P, (a, b))
+        rows.append(dict(first=a, second=b, unsup_mw=float(r["unsup_mw"]), ens_mwh=float(r["ens"]),
+                         synergy_mwh=float(r["ens"] - ens[a] - ens[b]), customers=int(r["cust_unrestored"]),
+                         violations=int(r["viol"])))
+    cols = ["first", "second", "unsup_mw", "ens_mwh", "synergy_mwh", "customers", "violations"]
+    return pd.DataFrame(rows, columns=cols).sort_values("ens_mwh", ascending=False, ignore_index=True)
 
 
 # ── JSON-сумісні підсумки (для API) ──
