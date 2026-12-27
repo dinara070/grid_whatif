@@ -7,6 +7,7 @@
 Запуск:   uvicorn api:app --host 0.0.0.0 --port 8000      (документація: http://localhost:8000/docs)
 Захист:   якщо задано змінну середовища GRID_API_KEY, потрібен заголовок X-API-Key.
 """
+import hmac
 import os
 from typing import List, Literal, Optional
 
@@ -20,7 +21,7 @@ from gc_model import ALL_ELEMS, DISTRICTS
 
 def _auth(x_api_key: Optional[str] = Header(default=None)):
     key = os.environ.get("GRID_API_KEY")
-    if key and x_api_key != key:
+    if key and not hmac.compare_digest((x_api_key or "").encode(), key.encode()):
         raise HTTPException(status_code=401, detail="Невірний або відсутній X-API-Key")
 
 
@@ -82,6 +83,8 @@ class RiskIn(BaseModel):
 class ReportIn(ScenarioIn):
     include_risk: bool = True
     horizon_months: int = Field(12, ge=1, le=24)
+    growth_pct: float = Field(0.0, ge=0, le=40)
+    winter_days: int = Field(60, ge=0, le=150)
 
 
 def _elements(els):
@@ -126,6 +129,13 @@ def n1(body: ParamsIn):
     return service.df_records(df.sort_values("ens_mwh", ascending=False))
 
 
+@app.post("/n2", tags=["calc"])
+def n2(body: ParamsIn, top: int = Query(10, ge=2, le=20)):
+    """N-2: пари з top найважчих N-1 (top=10 - 45 сценаріїв, top=20 - 190)."""
+    P, _, _ = body.resolve()
+    return service.df_records(service.scan_n2(P, top))
+
+
 @app.post("/protection", tags=["calc"])
 def protection(body: ScenarioIn):
     """Струми КЗ у місці пошкодження та перевірка уставок РЗА після перемикань."""
@@ -161,6 +171,7 @@ def report_pdf(body: ReportIn):
     """PDF-звіт для диспетчера/керівника (application/pdf)."""
     P, fc, _ = body.params.resolve()
     pdf = service.build_pdf(P, _elements(body.elements), body.params.district, body.include_risk,
-                            body.horizon_months, fc=fc)
+                            body.horizon_months,
+                            body.growth_pct / 100, body.winter_days, fc=fc)
     return Response(content=pdf, media_type="application/pdf",
                     headers={"Content-Disposition": 'attachment; filename="grid_twin_report.pdf"'})
