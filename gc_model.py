@@ -3,7 +3,9 @@
 
 build_grid() - топологія й параметри; Params/make_params() - параметри режиму; профілі навантаження, PV та АБ.
 """
+import json
 import math
+import os
 from collections import namedtuple
 
 import numpy as np
@@ -26,7 +28,19 @@ PV_DEF = {"ТП-102": 0.5, "ТП-105": 0.4, "ТП-203": 0.6, "ТП-302": 0.5, "�
 BESS_DEF = {"ТП-104": (1.0, 2.0), "ТП-304": (1.2, 2.4), "ТП-404": (1.5, 3.0)}   # МВт, МВт·год
 
 
+CONFIG_PATH = os.environ.get("GRID_CONFIG") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "network.json")
+
+
 def build_grid():
+    """Мережа з network.json (створює редактор), а якщо файлу немає - початкова."""
+    if os.path.exists(CONFIG_PATH):
+        with open(CONFIG_PATH, encoding="utf-8") as f:
+            data = json.load(f)
+        return data["nodes"], data["edges"]
+    return _default_grid()
+
+
+def _default_grid():
     """Дві ПС 110/10 кВ, чотири фідери по 5 ТП, перемички; кабелі з r, x, довжинами; ВДЕ/АБ."""
     rng = np.random.default_rng(42)
     nodes, edges = {}, {}
@@ -97,7 +111,7 @@ CTYPES = {1: ["Лікарня", "Водозабір/КНС", "Котельня",
           3: ["Агропідприємство", "Переробне підприємство", "Торговий центр", "Склад/логістика"]}
 for _n in TPS:                                       # окремий генератор: не зміщує основний rng мережі
     _r = np.random.default_rng(1000 + int(_n.split("-")[1]))
-    NODES[_n]["ctype"] = str(_r.choice(CTYPES[NODES[_n]["prio"]]))
+    NODES[_n].get("ctype") or NODES[_n].update(ctype=str(_r.choice(CTYPES[NODES[_n]["prio"]])))
 for _n in SOURCES:
     NODES[_n]["ctype"] = "Підстанція 110/10 кВ"
 
