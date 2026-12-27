@@ -580,6 +580,17 @@ with tab2:
                             scan_df.sort_values("ens_mwh", ascending=False)["id"], format_func=fmt_elem)
         st.dataframe(pd.DataFrame(prots[pick]).drop(columns="type"), hide_index=True)
 
+        st.markdown("#### Подвійні відмови (N-2)")
+        n2_top = st.slider("Скільки найважчих елементів N-1 комбінувати", 3, 20, 8)
+        if st.button("▶️ Розрахувати N-2"):
+            n2 = spin("Розрахунок пар відмов…", service.scan_n2, P, n2_top)
+            st.dataframe(n2.rename(columns={
+                "first": "Відмова 1", "second": "Відмова 2", "unsup_mw": "Без живлення, МВт",
+                "ens_mwh": "ENS, МВт·год", "synergy_mwh": "Понад суму N-1, МВт·год",
+                "customers": "Споживачів без живлення", "violations": "Порушень"}), hide_index=True)
+            st.download_button("⬇️ N-2 (CSV)", n2.to_csv(index=False).encode("utf-8-sig"),
+                               file_name="N2.csv", mime="text/csv")
+
 # ─────────────────────────── TAB: ТЕЛЕМЕТРІЯ LIVE ───────────────────────────
 with tab_live:
     st.subheader("Телеметрія в реальному часі (імітація SCADA / IoT-потоку)")
