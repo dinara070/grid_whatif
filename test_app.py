@@ -32,3 +32,8 @@ def test_bad_telemetry_ignored():
     s = LiveStore("builtin", "", 0, "p", "", "", 1, 15, 0)
     s.ingest({"asset": "ТП-101", "loading": None})
     assert s.summary() == {}
+
+
+def test_tie_planner():
+    df = service.plan_ties(make_params(), limit=2)
+    assert len(df) == 2 and (df["cost_kusd"] > 0).all()
